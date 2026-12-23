@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>آلة حاسبة عصرية</title>
+  <style>
+    :root {
+      --bg-outer: #0f172a;
+      --bg-calc: #1e293b;
+      --bg-display: #090d16;
+      --btn-num: #334155;
+      --btn-num-hover: #475569;
+      --btn-op: #2563eb;
+      --btn-op-hover: #1d4ed8;
+      --btn-fn: #475569;
+      --btn-fn-hover: #64748b;
+      --btn-eq: #10b981;
+      --btn-eq-hover: #059669;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e293b, var(--bg-outer));
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 780px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .wrapper {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .calculator,
+    .history-panel {
+      background: var(--bg-calc);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+    }
+
+    .display {
+      background: var(--bg-display);
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      direction: ltr;
+      overflow-x: auto;
+    }
+
+    .expression {
+      color: var(--text-muted);
+      font-size: 1rem;
+      min-height: 24px;
+      word-break: break-all;
+    }
+
+    .current-value {
+      font-size: 2.3rem;
+      font-weight: 700;
+      line-height: 1.2;
+      word-break: break-all;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      direction: ltr;
+    }
+
+    button.key {
+      height: 58px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--btn-num);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    button.key:hover {
+      background: var(--btn-num-hover);
+    }
+
+    button.key:active {
+      transform: scale(0.96);
+    }
+
+    button.key.fn {
+      background: var(--btn-fn);
+    }
+
+    button.key.fn:hover {
+      background: var(--btn-fn-hover);
+    }
+
+    button.key.op {
+      background: var(--btn-op);
+    }
+
+    button.key.op:hover {
+      background: var(--btn-op-hover);
+    }
+
+    button.key.eq {
+      background: var(--btn-eq);
+    }
+
+    button.key.eq:hover {
+      background: var(--btn-eq-hover);
+    }
+
+    button.key.span-two {
+      grid-column: span 2;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-header h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .clear-history {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .clear-history:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      direction: ltr;
+      text-align: left;
+      transition: border-color 0.15s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--btn-op);
+    }
+
+    .history-expr {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .history-res {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #6ee7b7;
+      margin-top: 2px;
+    }
+
+    .history-empty {
+      color: var(--text-muted);
+      text-align: center;
+      padding: 40px 12px;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <main class="calculator" aria-label="آلة حاسبة">
+      <div class="display">
+        <div class="expression" id="expression"></div>
+        <div class="current-value" id="currentValue">0</div>
+      </div>
+
+      <div class="keypad">
+        <button type="button" class="key fn" data-action="clear">AC</button>
+        <button type="button" class="key fn" data-action="backspace">⌫</button>
+        <button type="button" class="key fn" data-action="percent">%</button>
+        <button type="button" class="key op" data-action="operator" data-value="/">÷</button>
+
+        <button type="button" class="key" data-action="number" data-value="7">7</button>
+        <button type="button" class="key" data-action="number" data-value="8">8</button>
+        <button type="button" class="key" data-action="number" data-value="9">9</button>
+        <button type="button" class="key op" data-action="operator" data-value="*">×</button>
+
+        <button type="button" class="key" data-action="number" data-value="4">4</button>
+        <button type="button" class="key" data-action="number" data-value="5">5</button>
+        <button type="button" class="key" data-action="number" data-value="6">6</button>
+        <button type="button" class="key op" data-action="operator" data-value="-">−</button>
+
+        <button type="button" class="key" data-action="number" data-value="1">1</button>
+        <button type="button" class="key" data-action="number" data-value="2">2</button>
+        <button type="button" class="key" data-action="number" data-value="3">3</button>
+        <button type="button" class="key op" data-action="operator" data-value="+">+</button>
+
+        <button type="button" class="key fn" data-action="sign">+/−</button>
+        <button type="button" class="key" data-action="number" data-value="0">0</button>
+        <button type="button" class="key" data-action="decimal">.</button>
+        <button type="button" class="key eq" data-action="equals">=</button>
+      </div>
+    </main>
+
+    <aside class="history-panel" aria-label="سجل العمليات">
+      <div class="history-header">
+        <h2>سجل العمليات</h2>
+        <button type="button" class="clear-history" id="clearHistory">مسح السجل</button>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </aside>
+  </div>
+
+  <script>
+    const expressionEl = document.getElementById("expression");
+    const currentValueEl = document.getElementById("currentValue");
+    const historyListEl = document.getElementById("historyList");
+    const clearHistoryBtn = document.getElementById("clearHistory");
+
+    const operatorSymbols = {
+      "/": "÷",
+      "*": "×",
+      "-": "−",
+      "+": "+"
+    };
+
+    let currentInput = "0";
+    let previousInput = null;
+    let operator = null;
+    let shouldResetInput = false;
+    let history = [];
+
+    function formatNumber(numStr) {
+      if (numStr === "Error") return "خطأ";
+      const [intPart, decPart] = numStr.split(".");
+      const formattedInt = Number(intPart).toLocaleString("en-US");
+      return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+    }
+
+    function updateDisplay() {
+      currentValueEl.textContent = formatNumber(currentInput);
+      if (previousInput !== null && operator) {
+        expressionEl.textContent = `${formatNumber(previousInput)} ${operatorSymbols[operator]}`;
+      } else {
+        expressionEl.textContent = "";
+      }
+    }
+
+    function inputNumber(digit) {
+      if (currentInput === "Error" || shouldResetInput) {
+        currentInput = digit;
+        shouldResetInput = false;
+      } else {
+        currentInput = currentInput === "0" ? digit : currentInput + digit;
+      }
+      updateDisplay();
+    }
+
+    function inputDecimal() {
+      if (currentInput === "Error" || shouldResetInput) {
+        currentInput = "0.";
+        shouldResetInput = false;
+      } else if (!currentInput.includes(".")) {
+        currentInput += ".";
+      }
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      if (currentInput === "0" || currentInput === "Error") return;
+      currentInput = currentInput.startsWith("-")
+        ? currentInput.slice(1)
+        : "-" + currentInput;
+      updateDisplay();
+    }
+
+    function applyPercent() {
+      if (currentInput === "Error") return;
+      const val = parseFloat(currentInput);
+      currentInput = String(val / 100);
+      updateDisplay();
+    }
+
+    function backspace() {
+      if (currentInput === "Error" || shouldResetInput) {
+        clearAll();
+        return;
+      }
+      if (currentInput.length > 1) {
+        currentInput = currentInput.slice(0, -1);
+        if (currentInput === "-") currentInput = "0";
+      } else {
+        currentInput = "0";
+      }
+      updateDisplay();
+    }
+
+    function clearAll() {
+      currentInput = "0";
+      previousInput = null;
+      operator = null;
+      shouldResetInput = false;
+      updateDisplay();
+    }
+
+    function compute(aStr, bStr, op) {
+      const a = parseFloat(aStr);
+      const b = parseFloat(bStr);
+      if (Number.isNaN(a) || Number.isNaN(b)) return "Error";
+
+      let res;
+      switch (op) {
+        case "+":
+          res = a + b;
+          break;
+        case "-":
+          res = a - b;
+          break;
+        case "*":
+          res = a * b;
+          break;
+        case "/":
+          if (b === 0) return "Error";
+          res = a / b;
+          break;
+        default:
+          return bStr;
+      }
+
+      if (!Number.isFinite(res)) return "Error";
+      return String(Number(res.toPrecision(12)));
+    }
+
+    function setOperator(nextOp) {
+      if (currentInput === "Error") return;
+
+      if (operator && !shouldResetInput && previousInput !== null) {
+        const result = compute(previousInput, currentInput, operator);
+        currentInput = result;
+        previousInput = result === "Error" ? null : result;
+      } else {
+        previousInput = currentInput;
+      }
+
+      operator = currentInput === "Error" ? null : nextOp;
+      shouldResetInput = true;
+      updateDisplay();
+    }
+
+    function addHistory(exprText, resText) {
+      history.unshift({ expr: exprText, res: resText });
+      if (history.length > 25) history.pop();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = "";
+      if (history.length === 0) {
+        historyListEl.innerHTML = `<li class="history-empty">لا توجد عمليات مسجلة بعد.</li>`;
+        return;
+      }
+
+      history.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+        li.innerHTML = `
+          <div class="history-expr">${item.expr}</div>
+          <div class="history-res">= ${item.res}</div>
+        `;
+        li.addEventListener("click", () => {
+          const cleanVal = item.res.replace(/,/g, "");
+          if (!Number.isNaN(parseFloat(cleanVal))) {
+            currentInput = cleanVal;
+            shouldResetInput = false;
+            updateDisplay();
+          }
+        });
+        historyListEl.appendChild(li);
+      });
+    }
+
+    function calculateEquals() {
+      if (operator === null || previousInput === null || currentInput === "Error") return;
+
+      const exprText = `${formatNumber(previousInput)} ${operatorSymbols[operator]} ${formatNumber(currentInput)}`;
+      const result = compute(previousInput, currentInput, operator);
+
+      expressionEl.textContent = exprText;
+      currentInput = result;
+      currentValueEl.textContent = formatNumber(currentInput);
+
+      if (result !== "Error") {
+        addHistory(exprText, formatNumber(result));
+      }
+
+      previousInput = null;
+      operator = null;
+      shouldResetInput = true;
+    }
+
+    document.querySelectorAll("button.key").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.action;
+        const value = btn.dataset.value;
+
+        if (action === "number") inputNumber(value);
+        else if (action === "decimal") inputDecimal();
+        else if (action === "operator") setOperator(value);
+        else if (action === "equals") calculateEquals();
+        else if (action === "clear") clearAll();
+        else if (action === "backspace") backspace();
+        else if (action === "percent") applyPercent();
+        else if (action === "sign") toggleSign();
+      });
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      history = [];
+      renderHistory();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key >= "0" && e.key <= "9") inputNumber(e.key);
+      else if (e.key === ".") inputDecimal();
+      else if (["+", "-", "*", "/"].includes(e.key)) setOperator(e.key);
+      else if (e.key === "Enter" || e.key === "=") {
+        e.preventDefault();
+        calculateEquals();
+      } else if (e.key === "Backspace") backspace();
+      else if (e.key === "Escape") clearAll();
+      else if (e.key === "%") applyPercent();
+    });
+
+    updateDisplay();
+    renderHistory();
+  </script>
+</body>
+</html>
